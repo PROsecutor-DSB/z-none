@@ -4,12 +4,13 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=24"
+    "node": ">=22.13"
   },
   "scripts": {
     "start": "node lab.mjs",
     "demo": "node demo.mjs 2",
-    "test": "node demo.mjs 1 && node demo.mjs 2"
+    "test": "node demo.mjs 1 && node demo.mjs 2 && node cli-test.mjs",
+    "qk": "node qk.mjs"
   },
   "dependencies": {
     "@semaphore-protocol/group": "4.14.5",
@@ -20,6 +21,10 @@
   "description": "A local ZIP 302 binary ballot codec, Orchard round trip and release-policy lab",
   "exports": {
     ".": "./ballot.mjs",
-    "./policy": "./policy.mjs"
+    "./policy": "./policy.mjs",
+    "./cli": "./qk.mjs"
+  },
+  "bin": {
+    "qk": "./qk.mjs"
   }
 }

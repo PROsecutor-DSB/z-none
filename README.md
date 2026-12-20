@@ -4,7 +4,11 @@
 
 A local codec and test lab for Zcash developers. Encode a binary ballot plus a Semaphore v4 membership proof in 358 bytes, round-trip a 512-byte memo through actual Orchard note encryption, then test what your publication policy reveals.
 
+**For wallet and app developers:** `node qk.mjs` turns a Semaphore ballot into a [ZIP 321](https://zips.z.cash/zip-0321) payment request that any shielded wallet can send, and checks a memo copied back out of a wallet. See [Use with a real wallet](#use-with-a-real-wallet).
+
 [Watch the 100-second demo](./Z-none_Demo.mp4) · [Sample verification results](./verification.json)
+
+![Z-none lab: a 358-byte QK ballot inside a 512-byte memo, round-tripped through Orchard note encryption, 21 checks passed](docs/lab.png)
 
 ## 1. Team
 
@@ -14,7 +18,7 @@ A local codec and test lab for Zcash developers. Encode a binary ballot plus a S
 
 ## 2. Project description
 
-**What to reproduce.** Run `npm test` on Node.js 24 after installing the dependencies below. The expected decisions are CLOSED with one approval, then OPEN with two, across the same 21 checks per run. To inspect the timing effect in the browser, use `npm start`, select **03 / Timing** and keep players 2 and 4. Toggle between immediate release and the last slot. The number of possible pairs changes from 3 to 28. This model is separate from local proof verification.
+**What to reproduce.** Run `npm test` on Node.js 22.13 or newer (tested on 22.23 and 24.24) after installing the dependencies below. The expected decisions are CLOSED with one approval, then OPEN with two, across the same 21 checks per run. To inspect the timing effect in the browser, use `npm start`, select **03 / Timing** and keep players 2 and 4. Toggle between immediate release and the last slot. The number of possible pairs changes from 3 to 28. This model is separate from local proof verification.
 
 A student club wants at least two members to request an independent review without showing individual votes to the public. Eight synthetic credentials each submit one ballot. A typical JSON proof in this fixture exceeds the memo capacity. Dropping the proof would remove the evidence of membership. Our fixed-width codec keeps the proof and the fields a verifier needs. It also gives wallet and app developers repeatable, negative test cases without spending funds.
 
@@ -44,7 +48,7 @@ The prefix FF signals application data. The 358-byte count includes that prefix.
 
 ## 4. Installation
 
-Use **Node.js 24.x** and npm. No Rust toolchain is required for the normal path. From this directory run the following command.
+Use **Node.js 22.13 or newer** (tested on 22.23 and 24.24) and npm. No Rust toolchain is required for the normal path. From this directory run the following command.
 
 ```sh
 npm ci --ignore-scripts --no-audit --no-fund
@@ -81,7 +85,21 @@ export async function localTest(proof, trustedRound) {
 }
 ```
 
-The optional Rust rebuild uses a locked dependency tree. Tested with Rust 1.100.1 on Linux.
+### Use with a real wallet
+
+`qk.mjs` is an offline command line. It never holds keys and never contacts the network.
+
+```sh
+node qk.mjs sample --approve --out qk-sample      # one synthetic ballot: qk-sample/memo.hex + round.json
+node qk.mjs uri <your shielded or unified testnet address> qk-sample/memo.hex --amount 0.0001
+# -> zcash:<address>?amount=0.0001&memo=<base64url>  (open or paste into a ZIP 321 wallet)
+node qk.mjs decode <memo hex from the wallet>     # fields only, no trust
+node qk.mjs verify <memo hex from the wallet> qk-sample/round.json   # exit 0 only if format, context and proof pass
+```
+
+The URI drops the zero padding; the wallet pads the memo back to 512 bytes, which is the exact QK layout. `decode` and `verify` accept either the full 512-byte hex or the bytes before the padding, as wallets show binary memos. Transparent recipients are refused because they cannot carry a memo. We did not broadcast such a transaction during the event, so no txid is claimed here.
+
+The optional Rust rebuild uses a locked dependency tree. Tested with Rust 1.100.1 and 1.97.0 on Linux. A rebuild in another folder passes the same 21 checks; its bytes may differ from the supplied module because of embedded build paths.
 
 ```sh
 rustup target add wasm32-wasip1
@@ -99,14 +117,15 @@ See orchard/THIRD-PARTY.txt for dependency notices. npm package licenses are dis
 npm test
 ```
 
-Expected results are **CLOSED** with one approval, then **OPEN** with two. Each run reports 21 checks, including a byte-for-byte Orchard memo round trip, exact recovered proof fields, wrong recipient, damaged ciphertext, altered vote, changed roster, wrong round, replay, fresh proof using the same credential, missing ballot and a closed-round retry. The final check exercises four disclosure policies across 28 pairs. A failed check returns a nonzero exit code. Each run creates new random test inputs. Byte prefixes, JSON lengths and timings will vary.
+Expected results are **CLOSED** with one approval, then **OPEN** with two, then 9 CLI checks (sample, decode, verify, ZIP 321 URI, wallet padding, transparent address refused, short memo rejected). Each run reports 21 checks, including a byte-for-byte Orchard memo round trip, exact recovered proof fields, wrong recipient, damaged ciphertext, altered vote, changed roster, wrong round, replay, fresh proof using the same credential, missing ballot and a closed-round retry. The final check exercises four disclosure policies across 28 pairs. A failed check returns a nonzero exit code. Each run creates new random test inputs. Byte prefixes, JSON lengths and timings will vary.
 
 A [sample local verification report](verification.json) records two separate runs through the local HTTP interface with synthetic data on Node.js 24.24.0. Its timings are illustrative. Run the tests above to generate fresh results.
 
-The reusable functions live in ballot.mjs and policy.mjs. The Orchard bridge lives in orchard/. The test harness and counting rules live in demo.mjs. The UI is in index.html and lab.mjs.
+The reusable functions live in ballot.mjs and policy.mjs. The developer CLI lives in qk.mjs and its checks in cli-test.mjs. The Orchard bridge lives in orchard/. The test harness and counting rules live in demo.mjs. The UI is in index.html and lab.mjs.
 
 ## 7. Project limitations
 
+- `qk.mjs uri` only formats a payment request; sending it is up to the wallet. No testnet transaction was broadcast for this submission.
 - No transaction construction, proof of an Orchard spend, wallet sync, block inclusion, fees, consensus checks or testnet broadcast. Our fixture uses real note encryption with a synthetic action context. It is not a complete Orchard action.
 - One computer simulates all parties. We do not ensure one credential per human, prevent coercion or protect against a compromised host. The trust model presumes a fixed roster and accepted local round context.
 - The recipient sees the vote. No end-to-end verifiable tally or privacy from the tally operator is claimed. No claim is made about sender anonymity or wallet metadata on a network.
