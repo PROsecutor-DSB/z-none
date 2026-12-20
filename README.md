@@ -6,9 +6,23 @@ A local codec and test lab for Zcash developers. Encode a binary ballot plus a S
 
 **For wallet and app developers:** `node qk.mjs` turns a Semaphore ballot into a [ZIP 321](https://zips.z.cash/zip-0321) payment request that any shielded wallet can send, and checks a memo copied back out of a wallet. See [Use with a real wallet](#use-with-a-real-wallet).
 
-[Watch the 100-second demo](./Z-none_Demo.mp4) · [Sample verification results](./verification.json)
+[![CI](https://github.com/PROsecutor-DSB/z-none/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/PROsecutor-DSB/z-none/actions/workflows/test.yml)
 
-![Z-none lab: a 358-byte QK ballot inside a 512-byte memo, round-tripped through Orchard note encryption, 21 checks passed](docs/lab.png)
+[![Watch the 100-second demo (H.264, 1600×900, English captions)](docs/video-poster.jpg)](https://github.com/PROsecutor-DSB/z-none/raw/main/Z-none_Demo.mp4)
+
+[Watch the 100-second demo](https://github.com/PROsecutor-DSB/z-none/raw/main/Z-none_Demo.mp4) (if GitHub shows a file page, choose **Download raw file**) · [Sample verification results](./verification.json)
+
+### Screenshots of the working project
+
+| Orchard round trip, two approvals | 21 checks after decryption |
+|---|---|
+| ![Z-none lab: a 358-byte QK ballot inside a 512-byte memo, round-tripped through Orchard note encryption, review opened](docs/lab.png) | ![All 21 checks passed in a live run: wrong viewing key, damaged ciphertext, replay and changed vote rejected](docs/checks.png) |
+| **Timing model: immediate release leaves 3 of 28 pairs** | **`npm test` in a terminal** |
+| ![Players 2 and 4 approve; immediate release narrows the observer to 3 pairs and exposes player 4](docs/timing.png) | ![npm test: CLOSED then OPEN, 21 checks each, then 9 CLI checks](docs/terminal-test.png) |
+
+**Developer CLI:** a fresh ballot is verified and exported as a ZIP 321 request.
+
+![qk.mjs sample, verify and uri output](docs/terminal-cli.png)
 
 ## 1. Team
 
