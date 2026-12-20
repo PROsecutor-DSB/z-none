@@ -1,0 +1,25 @@
+{
+  "name": "z-none-zcash-memo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node lab.mjs",
+    "demo": "node demo.mjs 2",
+    "test": "node demo.mjs 1 && node demo.mjs 2"
+  },
+  "dependencies": {
+    "@semaphore-protocol/group": "4.14.5",
+    "@semaphore-protocol/identity": "4.14.5",
+    "@semaphore-protocol/proof": "4.14.5",
+    "@zk-kit/semaphore-artifacts": "4.13.0"
+  },
+  "description": "A local ZIP 302 binary ballot codec, Orchard round trip and release-policy lab",
+  "exports": {
+    ".": "./ballot.mjs",
+    "./policy": "./policy.mjs"
+  }
+}
